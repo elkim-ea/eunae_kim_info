@@ -112,6 +112,20 @@
   .diagram svg{width:100%;height:auto;display:block}
   .diagram .cap{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:10px}
 
+
+  /* tabs + figures */
+  .tabs{display:flex;gap:8px;margin-top:28px;flex-wrap:wrap}
+  .tab{font:inherit;font-size:14.5px;font-weight:500;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:color .2s,border-color .2s,background .2s}
+  .tab:hover{color:var(--ink)}
+  .tab.on{color:var(--ink);border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
+  .tab .tag{margin-left:2px}
+  .panel[hidden]{display:none}
+  .fig{margin:0}
+  .fig a{display:block;background:#fbfaf6;border-radius:12px;padding:14px;border:1px solid var(--line);transition:border-color .2s}
+  .fig a:hover{border-color:var(--acc)}
+  .fig img{display:block;width:100%;height:auto;border-radius:6px}
+  .fig figcaption{font-family:var(--mono);font-size:12.5px;color:var(--text);margin-top:10px;line-height:1.6}
+
   ul.dots{list-style:none}
   ul.dots li{position:relative;padding-left:18px;margin-top:8px}
   ul.dots li::before{content:"";position:absolute;left:2px;top:11px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
@@ -189,113 +203,91 @@
       <li><span class="yr">2018</span>HR &amp; Trade Operations Specialist, Kum Young Vina <span class="muted">· Vietnam</span></li>
       <li><span class="yr">2022</span>AI-Applied Software Development &amp; Big Data Program</li>
       <li><span class="yr">2024</span>Statistics with Python Specialization <span class="muted">· Coursera</span></li>
-      <li><span class="yr">2024</span>Microsoft Certified: Azure Data Fundamentals (DP-900)</li>
+      <li class="cert"><span class="yr">2024</span>Microsoft Certified: Azure Data Fundamentals (DP-900)</li>
       <li><span class="yr">2025</span>KPMG TechLab ESG Data-Based Full-Stack Developer Program</li>
-      <li><span class="yr">2026</span>AWS Certified Solutions Architect – Associate</li>
+      <li class="cert now"><span class="yr">2026</span>AWS Certified Solutions Architect – Associate</li>
     </ul>
   </section>
 
-  <!-- Case study !-->
+  <!-- Case study -->
   <section id="work" class="fade">
     <h2>Selected work</h2>
     <article class="case">
       <div class="case-head">
         <div>
           <h3>KoreanMate</h3>
-          <p class="sub">An AI-powered Korean learning app, built on two infrastructures</p>
+          <p class="sub">AI-powered Korean learning app: writing correction, conversation practice and level tests</p>
         </div>
         <div class="btns">
-          <a class="btn" href="https://d224kitnoea8ir.cloudfront.net/" target="_blank" rel="noopener">Live app <svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
           <a class="btn" href="https://github.com/elkim-ea/Portfolio_2nd" target="_blank" rel="noopener">Code <svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
         </div>
       </div>
 
-      <h4>The question</h4>
-      <p>For a small app, is Kubernetes worth running, or does serverless do the job for less? Instead of guessing, I built both and measured.</p>
+      <h4>Why two builds</h4>
+      <p>I built the same backend twice: a <b>serverless</b> version for low-cost day-to-day operation, and an <b>Amazon EKS</b> version to validate Kubernetes operations. Both are provisioned with Terraform, and I compared them using real numbers from AWS Cost Explorer.</p>
 
-      <h4>Two builds, side by side</h4>
+      <div class="tabs" role="tablist">
+        <button class="tab on" role="tab" aria-selected="true" data-tab="sl">AWS Serverless <span class="tag keep">running</span></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="eks">Amazon EKS <span class="tag off">decommissioned</span></button>
+      </div>
+
+      <div class="panel on" id="panel-sl" role="tabpanel">
+        <h4>Architecture</h4>
+        <figure class="fig">
+          <a href="images/serverless-architecture.png" target="_blank" rel="noopener" title="Open full size"><img src="images/serverless-architecture.png" alt="Serverless architecture: WAF and CloudFront in front of S3, Cognito, API Gateway, Lambda, Bedrock and DynamoDB, with observability and security layers" loading="lazy"></a>
+          <figcaption>WAF → CloudFront → API Gateway (JWT Authorizer) → Lambda → Bedrock / DynamoDB <span class="muted">· click to enlarge</span></figcaption>
+        </figure>
+        <h4>CI/CD</h4>
+        <figure class="fig">
+          <a href="images/serverless-cicd.png" target="_blank" rel="noopener" title="Open full size"><img src="images/serverless-cicd.png" alt="Serverless CI/CD: GitHub Actions CI and Deploy pipelines, GitHub OIDC to an IAM Deploy Role, Terraform to AWS" loading="lazy"></a>
+          <figcaption>Separate CI and Deploy pipelines · GitHub OIDC → IAM Deploy Role → Terraform <span class="muted">· click to enlarge</span></figcaption>
+        </figure>
+        <h4>Key decisions</h4>
+        <ul class="dots">
+          <li>Shipped in <b>4 weeks</b>: 3 AI features (Amazon Bedrock) across 7 API endpoints.</li>
+          <li>Cognito <b>JWT Authorizer</b> validates tokens at API Gateway; Lambda uses the token’s <code>sub</code> as the user ID, never a client-sent value.</li>
+          <li><b>Usage limit check before every Bedrock call</b>; requests over the daily limit get a 429 without reaching the model.</li>
+          <li>Layered security: WAF at CloudFront, S3 behind OAC, IAM scoped to table ARNs, and <b>separate KMS keys</b> for Lambda environment variables and CloudTrail logs.</li>
+          <li>CI and Deploy pipelines are separated; deploys run manually in <code>plan-only</code> or <code>apply</code> mode with <b>GitHub OIDC</b>, so no long-lived AWS keys.</li>
+          <li>CloudWatch alarms → SNS email, X-Ray tracing, Grafana Cloud dashboards, and CloudTrail for audit.</li>
+          <li>Cost guardrails: DynamoDB on-demand with TTL, 14-day log retention, and a $10/month AWS Budgets alert.</li>
+        </ul>
+      </div>
+
+      <div class="panel" id="panel-eks" role="tabpanel" hidden>
+        <h4>Architecture</h4>
+        <figure class="fig">
+          <a href="images/eks-architecture.png" target="_blank" rel="noopener" title="Open full size"><img src="images/eks-architecture.png" alt="EKS architecture: ALB to Ingress, Service and Backend Pod in the koreanmate namespace, IRSA to DynamoDB, SSM and Bedrock, images from ECR, with Prometheus, Argo CD and Grafana" loading="lazy"></a>
+          <figcaption>ALB → Ingress → Service → Backend Pod · IRSA → DynamoDB / SSM / Bedrock <span class="muted">· click to enlarge</span></figcaption>
+        </figure>
+        <h4>CI/CD &amp; GitOps</h4>
+        <figure class="fig">
+          <a href="images/eks-cicd-gitops.png" target="_blank" rel="noopener" title="Open full size"><img src="images/eks-cicd-gitops.png" alt="EKS CI/CD: GitHub Actions builds and scans the image with Trivy, pushes to ECR through GitHub OIDC; Argo CD syncs manifests to the EKS cluster" loading="lazy"></a>
+          <figcaption>GitHub Actions → Trivy → ECR · Argo CD syncs manifests to EKS <span class="muted">· click to enlarge</span></figcaption>
+        </figure>
+        <h4>Key decisions</h4>
+        <ul class="dots">
+          <li>Traffic path <b>ALB → Ingress → ClusterIP Service → Pod :3000</b>, with the ALB created from the Ingress manifest by the AWS Load Balancer Controller.</li>
+          <li><b>IRSA</b> with separate roles for the backend Pod and the ALB controller; the Pod role trusts only <code>koreanmate/backend</code>.</li>
+          <li>Image pipeline: GitHub Actions builds, <b>scans with Trivy</b>, and pushes to ECR through GitHub OIDC.</li>
+          <li><b>Argo CD</b> keeps the cluster in sync with <code>deploy/k8s/backend</code> in Git (Synced / Healthy).</li>
+          <li>Prometheus, Grafana, kube-state-metrics and node-exporter for node, namespace and Pod metrics.</li>
+          <li>After validation and evidence capture, the cluster was <b>decommissioned</b> and leftover resources checked.</li>
+        </ul>
+      </div>
+
+      <h4>Side by side</h4>
       <table class="cmp">
         <thead><tr><th></th><th>AWS Serverless</th><th>Amazon EKS</th></tr></thead>
         <tbody>
-          <tr><td>Observed cost</td><td class="num">$0.30 / day</td><td class="num">$17.90 / day</td></tr>
-          <tr><td>Compute</td><td>Lambda + API Gateway</td><td>EKS pods behind ALB Ingress</td></tr>
-          <tr><td>Deploys</td><td>Terraform + GitHub Actions (OIDC)</td><td>Argo CD (GitOps)</td></tr>
-          <tr><td>Access to AWS</td><td>IAM roles, Cognito <code>sub</code> isolation</td><td>IRSA per pod</td></tr>
-          <tr><td>Status</td><td><span class="tag keep">running</span></td><td><span class="tag off">decommissioned</span></td></tr>
+          <tr><td>Compute</td><td>Lambda + API Gateway</td><td>Pod behind ALB Ingress</td></tr>
+          <tr><td>AWS access</td><td>Lambda execution role</td><td>IRSA per ServiceAccount</td></tr>
+          <tr><td>Deploys</td><td>GitHub Actions + Terraform</td><td>GitHub Actions → ECR, Argo CD</td></tr>
+          <tr><td>Monitoring</td><td>CloudWatch, X-Ray, Grafana</td><td>Prometheus, Grafana</td></tr>
+          <tr><td>Observed cost</td><td class="num">$0.30 / day <span class="muted">(31-day avg)</span></td><td class="num">$17.90 / day <span class="muted">(peak day)</span></td></tr>
         </tbody>
       </table>
-      <p class="decision">Serverless came in <b>98.3% cheaper</b> at this traffic level. I documented the EKS setup, saved the evidence, and shut the cluster down.</p>
-
-      <h4>How a request flows</h4>
-      <div class="diagram">
-        <svg viewBox="0 0 640 170" role="img" aria-label="Serverless architecture: User to CloudFront and WAF, API Gateway with Cognito, Lambda, then DynamoDB and Bedrock">
-              <defs>
-                <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker>
-              </defs>
-              <g font-family="IBM Plex Mono, monospace" font-size="12" text-anchor="middle">
-                <g style="fill:var(--d-box);stroke:var(--d-line)">
-                  <rect x="4"   y="55" width="88"  height="44" rx="8"/>
-                  <rect x="124" y="55" width="112" height="44" rx="8"/>
-                  <rect x="268" y="55" width="112" height="44" rx="8"/>
-                  <rect x="412" y="55" width="88"  height="44" rx="8"/>
-                  <rect x="532" y="8"  width="104" height="40" rx="8"/>
-                  <rect x="532" y="65" width="104" height="40" rx="8"/>
-                  <rect x="532" y="122" width="104" height="40" rx="8"/>
-                  <rect x="268" y="122" width="112" height="40" rx="8"/>
-                </g>
-                <g style="fill:var(--ink)">
-                  <text x="48"  y="81">User</text>
-                  <text x="180" y="75">CloudFront</text>
-                  <text x="180" y="91" style="fill:var(--muted)" font-size="10.5">+ WAF</text>
-                  <text x="324" y="81">API Gateway</text>
-                  <text x="456" y="81">Lambda</text>
-                  <text x="584" y="32">DynamoDB</text>
-                  <text x="584" y="89">Bedrock</text>
-                  <text x="584" y="146">SSM · KMS</text>
-                  <text x="324" y="146">Cognito</text>
-                </g>
-                <g style="stroke:var(--muted)" stroke-width="1.3" fill="none" marker-end="url(#ar)">
-                  <path d="M92 77h30"/><path d="M236 77h30"/><path d="M380 77h30"/>
-                  <path d="M500 70 C516 60, 516 30, 530 28"/>
-                  <path d="M500 80h30"/>
-                  <path d="M500 88 C516 100, 516 140, 530 142"/>
-                  <path d="M324 120V101" stroke-dasharray="3 3"/>
-                </g>
-                <!-- request packet hops between services; each box lights up as it arrives -->
-                <g class="packet">
-                  <path id="s1" d="M94 77H120" fill="none" stroke="none"/>
-                  <path id="s2" d="M238 77H264" fill="none" stroke="none"/>
-                  <path id="s3" d="M382 77H408" fill="none" stroke="none"/>
-                  <path id="f1" d="M502 70 C516 60, 516 30, 528 28" fill="none" stroke="none"/>
-                  <path id="f2" d="M502 80H528" fill="none" stroke="none"/>
-                  <path id="f3" d="M502 88 C516 100, 516 140, 528 142" fill="none" stroke="none"/>
-                  <circle r="3.5" style="fill:var(--acc)" opacity="0"><animateMotion dur="3.2s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.0;0.1;1"><mpath href="#s1"/></animateMotion><animate attributeName="opacity" dur="3.2s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.0;0.02;0.08;0.1;1"/></circle>
-                  <circle r="3.5" style="fill:var(--acc)" opacity="0"><animateMotion dur="3.2s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.18;0.28;1"><mpath href="#s2"/></animateMotion><animate attributeName="opacity" dur="3.2s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.18;0.2;0.26;0.28;1"/></circle>
-                  <circle r="3.5" style="fill:var(--acc)" opacity="0"><animateMotion dur="3.2s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.36;0.46;1"><mpath href="#s3"/></animateMotion><animate attributeName="opacity" dur="3.2s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.36;0.38;0.44;0.46;1"/></circle>
-                  <rect x="124" y="55" width="112" height="44" rx="8" fill="none" style="stroke:var(--acc)" stroke-width="1.6" opacity="0"><animate attributeName="opacity" dur="3.2s" repeatCount="indefinite" values="0;0;.85;0;0" keyTimes="0;0.1;0.13;0.24;1"/></rect>
-                  <rect x="268" y="55" width="112" height="44" rx="8" fill="none" style="stroke:var(--acc)" stroke-width="1.6" opacity="0"><animate attributeName="opacity" dur="3.2s" repeatCount="indefinite" values="0;0;.85;0;0" keyTimes="0;0.28;0.31;0.42;1"/></rect>
-                  <rect x="412" y="55" width="88" height="44" rx="8" fill="none" style="stroke:var(--acc)" stroke-width="1.6" opacity="0"><animate attributeName="opacity" dur="3.2s" repeatCount="indefinite" values="0;0;.85;0;0" keyTimes="0;0.46;0.49;0.6;1"/></rect>
-                  <circle r="3.2" style="fill:var(--acc2)" opacity="0"><animateMotion dur="3.2s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.56;0.68;1"><mpath href="#f1"/></animateMotion><animate attributeName="opacity" dur="3.2s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.56;0.58;0.66;0.68;1"/></circle>
-                  <circle r="3.2" style="fill:var(--acc2)" opacity="0"><animateMotion dur="3.2s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.56;0.68;1"><mpath href="#f2"/></animateMotion><animate attributeName="opacity" dur="3.2s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.56;0.58;0.66;0.68;1"/></circle>
-                  <circle r="3.2" style="fill:var(--acc2)" opacity="0"><animateMotion dur="3.2s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.56;0.68;1"><mpath href="#f3"/></animateMotion><animate attributeName="opacity" dur="3.2s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.56;0.58;0.66;0.68;1"/></circle>
-                  <rect x="532" y="8" width="104" height="40" rx="8" fill="none" style="stroke:var(--acc2)" stroke-width="1.6" opacity="0"><animate attributeName="opacity" dur="3.2s" repeatCount="indefinite" values="0;0;.85;0;0" keyTimes="0;0.68;0.71;0.82;1"/></rect>
-                  <rect x="532" y="65" width="104" height="40" rx="8" fill="none" style="stroke:var(--acc2)" stroke-width="1.6" opacity="0"><animate attributeName="opacity" dur="3.2s" repeatCount="indefinite" values="0;0;.85;0;0" keyTimes="0;0.68;0.71;0.82;1"/></rect>
-                  <rect x="532" y="122" width="104" height="40" rx="8" fill="none" style="stroke:var(--acc2)" stroke-width="1.6" opacity="0"><animate attributeName="opacity" dur="3.2s" repeatCount="indefinite" values="0;0;.85;0;0" keyTimes="0;0.68;0.71;0.82;1"/></rect>
-                </g>
-              </g>
-            </svg>
-        <div class="cap">Serverless build · provisioned with Terraform</div>
-      </div>
-
-      <h4>What I built</h4>
-      <ul class="dots">
-        <li>Shipped the serverless version in <b>4 weeks</b>: 3 AI features (Amazon Bedrock) across 7 API endpoints.</li>
-        <li>Per-user data isolation on the Cognito <code>sub</code>, plus daily usage limits so AI costs can't run away.</li>
-        <li>Layered security with WAF, KMS and SSM Parameter Store; no long-lived keys in CI thanks to GitHub OIDC.</li>
-        <li>Cost guardrails: a $10/month AWS Budgets alert, 14-day log retention, DynamoDB TTL cleanup.</li>
-        <li>Monitoring with CloudWatch, X-Ray and SNS, and written records of architecture decisions and troubleshooting.</li>
-        <li>On EKS: Docker images in ECR, AWS Load Balancer Controller, Prometheus/Grafana, and Trivy image scanning.</li>
-      </ul>
+      <p class="decision">Breaking down the EKS bill showed that <b>$12.00 of the $14.40 EKS charge</b> on the peak day was Extended Support. Lesson: check the Kubernetes version lifecycle before provisioning. For this low-traffic app I kept serverless and shut EKS down after capturing the evidence.</p>
     </article>
   </section>
 
@@ -443,6 +435,26 @@
       requestAnimationFrame(tick);
     }
     requestAnimationFrame(tick);
+  })();
+</script>
+<script>
+  // Remove any service worker / caches left behind by the old blog on this domain
+  (function(){
+    try{
+      if('serviceWorker' in navigator){
+        navigator.serviceWorker.getRegistrations().then(function(rs){ rs.forEach(function(r){ r.unregister(); }); }).catch(function(){});
+      }
+      if(window.caches&&caches.keys){ caches.keys().then(function(ks){ ks.forEach(function(k){ caches.delete(k); }); }); }
+    }catch(e){}
+  })();
+</script>
+<script>
+  (function(){
+    var tabs=document.querySelectorAll('.tab');
+    tabs.forEach(function(t){ t.addEventListener('click',function(){
+      tabs.forEach(function(x){ var on=x===t; x.classList.toggle('on',on); x.setAttribute('aria-selected',on);
+        var p=document.getElementById('panel-'+x.dataset.tab); if(p){ p.hidden=!on; p.classList.toggle('on',on);} });
+    });});
   })();
 </script>
 </body>
